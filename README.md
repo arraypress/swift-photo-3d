@@ -7,6 +7,8 @@ download, no key.
   camera was, turns the shape about its own middle and wraps the photo round it.
 - **`PhotoCapture`**: anything from many photos, through Apple's Object Capture.
 - **`FramePicker`**: the sharpest stills from a video, for `PhotoCapture`.
+- **`MeshCleaner`**, **`MeshSimplifier`**, **`MeshPainter`**: tidy, slim down and texture a bare shape
+  from anywhere else, such as another model or a scanner.
 - **`ModelWriter`**: USDZ (Quick Look, AR), GLB (Blender, the web) and STL (3D printing).
 - **`ModelInspector`**: a model's size and triangle count, and a picture of it from six sides.
 
@@ -69,6 +71,23 @@ given its true height:
 Two runs of the same photos differ by a percent or so. One object, perfect light and rendered photos: expect less from a phone in a living room. The
 underside wasn't photographed and comes back smooth and the colour of the floor. In that video 57 of
 the 60 stills chosen were sharp ones.
+
+## A bare shape from somewhere else
+
+```swift
+var mesh = TriangleMesh(positions: corners, indices: triangles)
+mesh = MeshCleaner.withHolesClosed(MeshCleaner.withoutCrumbs(mesh))
+mesh = MeshSimplifier.simplify(mesh, to: 100_000)
+mesh = MeshCleaner.withoutPinholes(mesh, narrowerThan: 0.05)
+let part = try MeshPainter.paint(mesh, name: "Shoe", size: 4096) { places, normals in
+    places.map { colour(at: $0) }          // sRGB, 0…1
+}
+```
+
+`simplify` keeps a ball within 1.5% of its radius at a tenth of the triangles, and takes 750,000
+triangles to 100,000 in about 3 s. `withoutPinholes` fills tunnels through thin walls and leaves wide
+openings and thin strands alone. `MeshPainter` cuts the surface into nearly flat pieces, lays them out
+on one texture and asks you for the colour at each pixel's place in space.
 
 ## Requirements
 
